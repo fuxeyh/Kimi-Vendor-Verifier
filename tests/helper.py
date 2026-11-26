@@ -53,4 +53,18 @@ def get_thinking_extra_body(
         return {"thinking": {"type": "disabled"}}
     if effort and effort != "none":
         return {"thinking": {"type": "enabled", "keep": "all", "effort": effort}}
-    return {"thinking": {"type": "enabled", "keep": "all"}}    
+    return {"thinking": {"type": "enabled", "keep": "all"}}
+
+
+def get_reasoning_text(value) -> str:
+    """Read Moonshot or vLLM reasoning without falling back to answer content.
+
+    Prefer reasoning_content when non-null (including an explicit empty
+    string), otherwise accept vLLM's reasoning field. Never join aliases,
+    since a server may provide both with the same text.
+    """
+    def read(name):
+        return value.get(name) if isinstance(value, dict) else getattr(value, name, None)
+
+    legacy = read("reasoning_content")
+    return legacy if legacy is not None else (read("reasoning") or "")

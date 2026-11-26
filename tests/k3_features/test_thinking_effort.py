@@ -25,7 +25,7 @@ variance; a reasoning-worthy prompt improves the signal.
 import openai
 import pytest
 
-from tests.helper import token_kwarg, get_thinking_extra_body
+from tests.helper import token_kwarg, get_thinking_extra_body, get_reasoning_text
 
 MESSAGES = [
     {
@@ -66,7 +66,7 @@ def _reasoning_length(
         **token_kwarg(32 * 1024),
         extra_body=extra_body,
     )
-    reasoning = getattr(completion.choices[0].message, "reasoning_content", None)
+    reasoning = get_reasoning_text(completion.choices[0].message)
     return len(reasoning or "")
 
 
@@ -116,7 +116,7 @@ def test_basic_enabled_returns_reasoning(
         extra_body=get_thinking_extra_body(True, think_mode),
     )
     choice = completion.choices[0]
-    assert hasattr(choice.message, "reasoning_content"), (
+    assert get_reasoning_text(choice.message), (
         f"expected reasoning_content when thinking is enabled, got: {choice.message}"
     )
     assert choice.message.content, f"expected content, got: {choice.message}"
@@ -134,7 +134,7 @@ def test_default_type_is_enabled(client: openai.Client, model: str, think_mode: 
         ),
     )
     choice = completion.choices[0]
-    assert hasattr(choice.message, "reasoning_content"), (
+    assert get_reasoning_text(choice.message), (
         f"expected reasoning_content when thinking.type is omitted (default "
         f"enabled), got: {choice.message}"
     )
@@ -153,7 +153,7 @@ def test_effort_omitted_returns_reasoning(
         extra_body=get_thinking_extra_body(True, think_mode),
     )
     choice = completion.choices[0]
-    assert hasattr(choice.message, "reasoning_content"), (
+    assert get_reasoning_text(choice.message), (
         f"expected reasoning_content with default (max) effort, got: {choice.message}"
     )
     assert choice.message.content, f"expected content, got: {choice.message}"
@@ -266,8 +266,9 @@ def test_effort_stream_returns_reasoning_chunks(
         if not chunk.choices:
             continue
         delta = chunk.choices[0].delta
-        if getattr(delta, "reasoning_content", None):
-            reasoning_chunks.append(delta.reasoning_content)
+        reasoning = get_reasoning_text(delta)
+        if reasoning:
+            reasoning_chunks.append(reasoning)
         if getattr(delta, "content", None):
             content_chunks.append(delta.content)
         if chunk.choices[0].finish_reason is not None:

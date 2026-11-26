@@ -36,6 +36,8 @@ import openai
 import pytest
 from openai.types.chat import ChatCompletion
 
+from tests.helper import get_reasoning_text
+
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     """Run every test that uses `client` or `hclient` in both modes.
@@ -101,8 +103,9 @@ class _StreamAccumulator:
                 self.role = delta["role"]
             if delta.get("content"):
                 self.content_parts.append(delta["content"])
-            if delta.get("reasoning_content"):
-                self.reasoning_parts.append(delta["reasoning_content"])
+            reasoning = get_reasoning_text(delta)
+            if reasoning:
+                self.reasoning_parts.append(reasoning)
             for tc in delta.get("tool_calls") or []:
                 index = tc.get("index", 0)
                 slot = self.tool_calls.setdefault(

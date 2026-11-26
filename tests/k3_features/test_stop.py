@@ -1,6 +1,6 @@
 import openai
 
-from tests.helper import token_kwarg
+from tests.helper import token_kwarg, get_reasoning_text
 
 
 def test_stop_matches_content_not_reasoning(client: openai.Client, model: str):
@@ -13,7 +13,7 @@ def test_stop_matches_content_not_reasoning(client: openai.Client, model: str):
     )
 
     choice = completion.choices[0]
-    reasoning = getattr(choice.message, "reasoning_content", None) or ""
+    reasoning = get_reasoning_text(choice.message)
     assert "</block>" in reasoning, (
         f"expected the stop sequence in reasoning_content, got: {reasoning!r}"
     )
